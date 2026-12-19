@@ -8,7 +8,7 @@ Stack: Next.js (App Router) + TypeScript + Tailwind, hospedado no Vercel. Sem se
 ## Andamento
 
 - [x] Etapa 1 — Projeto base e publicação (tela inicial com campo para colar o link)
-- [ ] Etapa 2 — Reconhecer a loja e gerar o link de afiliado
+- [x] Etapa 2 — Reconhecer a loja e gerar o link de afiliado
 - [ ] Etapa 3 — Dados do produto (nome, preço, foto)
 - [ ] Etapa 4 — Copy por modelos (Texto de Disparo)
 - [ ] Etapa 5 — Imagem no layout (Template de Stories)
@@ -40,3 +40,15 @@ Depois abra http://localhost:3000.
 Segredos (chaves de afiliado, tokens) nunca vão no código: ficam em
 **Project → Settings → Environment Variables** no Vercel. A lista de variáveis fica em `.env.example`
 a partir da etapa 2.
+
+## Variáveis de ambiente (etapa 2)
+
+Cadastre no Vercel em **Project → Settings → Environment Variables** (e faça **Redeploy** depois):
+
+| Nome | O que é |
+|---|---|
+| `SHOPEE_APP_ID` | App ID do painel de afiliados da Shopee → Open API |
+| `SHOPEE_SECRET` | Chave (secret) do mesmo painel |
+| `AMAZON_ASSOCIATE_TAG` | Seu código de associado, como `seucodigo-20` |
+
+No computador, copie `.env.example` para `.env.local` e preencha.

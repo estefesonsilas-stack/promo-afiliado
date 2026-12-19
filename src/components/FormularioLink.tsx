@@ -1,41 +1,65 @@
 "use client";
 
-// Formulário da tela inicial: o usuário cola o link do produto.
-// Nesta etapa (1) ele só confere se o texto é um link válido.
-// Nas próximas etapas o link vai ser enviado ao servidor para virar post.
+// Formulário da tela inicial: cola o link do produto, o servidor reconhece a loja
+// e devolve o link de afiliado. Mercado Livre e Magalu pedem o link já gerado no portal.
 
 import { useState } from "react";
 
+type Resultado = { nomeLoja: string; linkAfiliado?: string; precisaLinkManual?: boolean };
+
 export default function FormularioLink() {
   const [link, setLink] = useState("");
-  const [mensagem, setMensagem] = useState<{ tipo: "ok" | "erro"; texto: string } | null>(null);
+  const [linkManual, setLinkManual] = useState("");
+  const [carregando, setCarregando] = useState(false);
+  const [erro, setErro] = useState("");
+  const [resultado, setResultado] = useState<Resultado | null>(null);
+  const [copiado, setCopiado] = useState(false);
 
   // Cola o conteúdo da área de transferência (útil no celular)
-  async function colar() {
+  async function colar(alvo: "produto" | "manual") {
     try {
-      const texto = await navigator.clipboard.readText();
-      setLink(texto.trim());
+      const texto = (await navigator.clipboard.readText()).trim();
+      if (alvo === "produto") setLink(texto);
+      else setLinkManual(texto);
     } catch {
-      setMensagem({ tipo: "erro", texto: "Não consegui ler a área de transferência. Cole manualmente." });
+      setErro("Não consegui ler a área de transferência. Cole manualmente.");
     }
   }
 
-  function enviar(e: React.FormEvent) {
+  async function enviar(e: React.FormEvent) {
     e.preventDefault();
-    const valor = link.trim();
-
-    // Confere se é um endereço http(s) de verdade
+    setErro("");
+    setCopiado(false);
+    setCarregando(true);
     try {
-      const url = new URL(valor);
-      if (url.protocol !== "http:" && url.protocol !== "https:") throw new Error();
-      setMensagem({
-        tipo: "ok",
-        texto: `Link recebido (${url.hostname}). A geração do post chega nas próximas etapas.`,
+      const resp = await fetch("/api/link", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: link, linkManual }),
       });
+      const dados = await resp.json();
+      if (!resp.ok) {
+        setResultado(null);
+        setErro(dados.erro ?? "Algo deu errado.");
+      } else {
+        setResultado(dados);
+      }
     } catch {
-      setMensagem({ tipo: "erro", texto: "Isso não parece um link. Ele deve começar com https://" });
+      setErro("Sem conexão com o servidor. Tente de novo.");
+    } finally {
+      setCarregando(false);
     }
   }
+
+  async function copiar() {
+    if (!resultado?.linkAfiliado) return;
+    await navigator.clipboard.writeText(resultado.linkAfiliado);
+    setCopiado(true);
+  }
+
+  const campo =
+    "min-w-0 flex-1 rounded-lg border border-gray-700 bg-gray-900 px-3 py-3 text-base text-white placeholder-gray-500 outline-none focus:border-emerald-500";
+  const botaoColar = "rounded-lg border border-gray-700 px-3 text-sm text-gray-300 hover:bg-gray-800";
 
   return (
     <form onSubmit={enviar} noValidate className="flex flex-col gap-3">
@@ -43,41 +67,40 @@ export default function FormularioLink() {
         Link do produto
       </label>
       <div className="flex gap-2">
-        <input
-          id="link"
-          type="url"
-          inputMode="url"
-          autoComplete="off"
-          placeholder="https://shopee.com.br/..."
-          value={link}
-          onChange={(e) => setLink(e.target.value)}
-          className="min-w-0 flex-1 rounded-lg border border-gray-700 bg-gray-900 px-3 py-3 text-base text-white placeholder-gray-500 outline-none focus:border-emerald-500"
-        />
-        <button
-          type="button"
-          onClick={colar}
-          className="rounded-lg border border-gray-700 px-3 text-sm text-gray-300 hover:bg-gray-800"
-        >
-          Colar
-        </button>
+        <input id="link" type="url" inputMode="url" autoComplete="off" placeholder="https://shopee.com.br/..."
+          value={link} onChange={(e) => { setLink(e.target.value); setResultado(null); }} className={campo} />
+        <button type="button" onClick={() => colar("produto")} className={botaoColar}>Colar</button>
       </div>
-      <button
-        type="submit"
-        className="rounded-lg bg-emerald-600 py-3 font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
-        disabled={!link.trim()}
-      >
-        Gerar post
+
+      {/* Mercado Livre e Magalu: campo para o link já gerado no portal da loja */}
+      {resultado?.precisaLinkManual && (
+        <div className="flex flex-col gap-2">
+          <label htmlFor="manual" className="text-sm font-medium text-amber-300">
+            {resultado.nomeLoja} não tem API: gere o link no portal de afiliados e cole aqui
+          </label>
+          <div className="flex gap-2">
+            <input id="manual" type="url" inputMode="url" autoComplete="off" placeholder="Link de afiliado gerado"
+              value={linkManual} onChange={(e) => setLinkManual(e.target.value)} className={campo} />
+            <button type="button" onClick={() => colar("manual")} className={botaoColar}>Colar</button>
+          </div>
+        </div>
+      )}
+
+      <button type="submit" disabled={!link.trim() || carregando}
+        className="rounded-lg bg-emerald-600 py-3 font-semibold text-white hover:bg-emerald-500 disabled:opacity-50">
+        {carregando ? "Gerando..." : "Gerar link de afiliado"}
       </button>
 
-      {mensagem && (
-        <p
-          role="status"
-          className={`rounded-lg px-3 py-2 text-sm ${
-            mensagem.tipo === "ok" ? "bg-emerald-950 text-emerald-300" : "bg-red-950 text-red-300"
-          }`}
-        >
-          {mensagem.texto}
-        </p>
+      {erro && <p role="alert" className="rounded-lg bg-red-950 px-3 py-2 text-sm text-red-300">{erro}</p>}
+
+      {resultado?.linkAfiliado && (
+        <div role="status" className="flex flex-col gap-2 rounded-lg bg-emerald-950 px-3 py-3 text-sm text-emerald-200">
+          <span className="font-medium">Link de afiliado · {resultado.nomeLoja}</span>
+          <span className="break-all text-emerald-100">{resultado.linkAfiliado}</span>
+          <button type="button" onClick={copiar} className="self-start rounded-md bg-emerald-700 px-3 py-1.5 text-white hover:bg-emerald-600">
+            {copiado ? "Copiado!" : "Copiar link"}
+          </button>
+        </div>
       )}
     </form>
   );

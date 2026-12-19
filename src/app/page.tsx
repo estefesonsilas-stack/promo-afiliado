@@ -16,7 +16,7 @@ export default function Inicio() {
         <FormularioLink />
       </section>
 
-      <footer className="text-center text-xs text-gray-600">Etapa 1 · projeto base</footer>
+      <footer className="text-center text-xs text-gray-600">Etapa 2 · link de afiliado</footer>
     </main>
   );
 }
