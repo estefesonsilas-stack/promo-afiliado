@@ -5,7 +5,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { hashSenha, NOME_COOKIE } from "@/lib/auth";
 
 export async function middleware(req: NextRequest) {
-  const senha = process.env.SITE_PASSWORD;
+  const senha = process.env.SITE_PASSWORD?.trim();
   const leitor = process.env.LEITOR_SECRET;
 
   if (leitor && req.headers.get("x-leitor-secret") === leitor) return NextResponse.next();
