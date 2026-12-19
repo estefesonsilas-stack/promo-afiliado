@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import Menu from "@/components/Menu";
 
 // Título e descrição que aparecem na aba do navegador e ao compartilhar o link do site
 export const metadata: Metadata = {
@@ -19,7 +20,7 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="pt-BR">
-      <body className="antialiased">{children}</body>
+      <body className="antialiased"><Menu />{children}</body>
     </html>
   );
 }

@@ -64,3 +64,17 @@ export async function abrirLinkCurto(url: URL, maxSaltos = 6): Promise<URL> {
   }
   return atual;
 }
+
+// Sites de onde aceitamos baixar a foto do produto (evita o servidor buscar endereços aleatórios).
+const HOSTS_FOTO = [
+  "susercontent.com", "shopee.com.br", "media-amazon.com", "ssl-images-amazon.com", "amazon.com.br",
+  "mlstatic.com", "mlcdn.com.br", "magazineluiza.com.br", "magalu.com",
+];
+
+/** Foto aceita: imagem enviada pelo usuário (data:) ou https de um dos sites acima. */
+export function fotoPermitida(src: string, aceitarDataUrl = false): boolean {
+  if (aceitarDataUrl && /^data:image\/(png|jpe?g|webp);base64,/.test(src)) return true;
+  const url = lerUrl(src);
+  if (!url || url.protocol !== "https:") return false;
+  return HOSTS_FOTO.some((d) => url.hostname === d || url.hostname.endsWith("." + d));
+}
